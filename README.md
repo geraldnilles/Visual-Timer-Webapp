@@ -14,7 +14,9 @@ iOS Safari, Android Chrome, and tablets. Perfect for "five more minutes" moments
 - **Screen Wake Lock**: the screen is kept awake *only while the timer is running or
   the alarm is sounding*. When idle or after the alarm is dismissed, the lock is
   released so the device can sleep normally.
-- Works **offline** once loaded (add to home screen for a full-screen app feel).
+- **Installable PWA**: full offline support via a service worker, plus PNG icons
+  (192/512 + maskable + Apple touch icon) so it installs on both iOS and Android
+  and launches full-screen from the home screen.
 
 ## Usage
 
@@ -54,8 +56,14 @@ the page becomes visible again if the timer is still active.
 
 ```
 index.html              # Single-file app (HTML + CSS + JS)
+sw.js                   # Service worker (offline caching + install enablement)
 manifest.webmanifest    # PWA manifest
-icons/icon.svg          # App icon
+icons/icon.svg          # Source icon (SVG)
+icons/icon-192.png      # PWA icon 192x192
+icons/icon-512.png      # PWA icon 512x512
+icons/icon-maskable-512.png  # Maskable icon (Android adaptive)
+icons/icon-maskable.svg      # Source for the maskable icon
+icons/apple-touch-icon.png   # iOS home-screen icon (180x180)
 .nojekyll               # Tell GitHub Pages to serve files as-is
 ```
 
