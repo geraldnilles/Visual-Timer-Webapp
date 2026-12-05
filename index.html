@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Visual Timer</title>
+<meta name="theme-color" content="#0f1720" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="icons/icon.svg" />
+<style>
+  :root{
+    --bg:#0f1720;
+    --card:#16212e;
+    --fg:#e8eef6;
+    --muted:#8fa3b8;
+    --ring: hsl(145 85% 45%);
+    --track:#22303f;
+    --accent:#3b82f6;
+    --danger:#ef4444;
+    --good:#22c55e;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(1200px 800px at 50% -10%,#182838 0%,var(--bg) 60%);
+    color:var(--fg);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    min-height:100dvh;
+    padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 16px);
+    user-select:none;
+    -webkit-user-select:none;
+    touch-action:manipulation;
+  }
+  header{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;padding:14px 4px 4px}
+  header h1{font-size:1.05rem;font-weight:600;margin:0;letter-spacing:.02em;color:var(--muted)}
+  .wake-badge{
+    display:inline-flex;align-items:center;gap:6px;font-size:.72rem;color:var(--muted);
+    background:#1b2836;border:1px solid #24323f;border-radius:999px;padding:4px 10px;opacity:0;transition:opacity .25s
+  }
+  .wake-badge.on{opacity:1;color:#bfe9cf}
+  .wake-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 8px var(--good)}
+
+  main{width:100%;max-width:560px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+
+  .timer-wrap{position:relative;width:min(78vw,340px);aspect-ratio:1/1;display:grid;place-items:center}
+  svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+  .track{fill:none;stroke:var(--track);stroke-width:14}
+  .ring{
+    fill:none;stroke:var(--ring);stroke-width:14;stroke-linecap:round;
+    transition:stroke .3s linear;
+    filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ring) 45%, transparent));
+  }
+  .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+  .digits{
+    font-variant-numeric:tabular-nums;font-feature-settings:"tnum";
+    font-size:clamp(2.4rem,15vw,4.6rem);font-weight:700;letter-spacing:.02em;line-height:1;color:var(--fg)
+  }
+  .status{margin-top:10px;font-size:.85rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;min-height:1.2em}
+
+  body.state-alarming .digits{color:var(--danger)}
+  body.state-alarming .timer-wrap{animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+
+  .controls{width:100%;max-width:560px;display:flex;flex-direction:column;gap:14px}
+  .presets{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+  .chip{
+    appearance:none;border:1px solid #2a3a4b;background:#1a2733;color:var(--fg);
+    border-radius:14px;padding:12px 0;width:66px;font-size:1rem;font-weight:600;cursor:pointer;
+    transition:transform .08s,border-color .2s,background .2s;
+  }
+  .chip:active{transform:scale(.96)}
+  .chip.sel{border-color:var(--accent);background:#233349;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent) inset}
+  .chip:disabled{opacity:.4;cursor:default}
+
+  .custom{display:flex;gap:10px;justify-content:center;align-items:flex-end}
+  .field{display:flex;flex-direction:column;align-items:center;gap:4px}
+  .field label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+  .field input{
+    width:92px;text-align:center;font-size:1.3rem;font-weight:600;padding:10px;border-radius:12px;
+    border:1px solid #2a3a4b;background:#1a2733;color:var(--fg);font-variant-numeric:tabular-nums;
+  }
+  .field input:focus{outline:none;border-color:var(--accent)}
+  .field input:disabled{opacity:.4}
+  input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{opacity:.6}
+
+  .actions{display:flex;gap:12px;justify-content:center;width:100%;max-width:560px}
+  .btn{
+    appearance:none;border:none;border-radius:16px;font-size:1.15rem;font-weight:700;padding:16px 26px;
+    cursor:pointer;transition:transform .08s,filter .2s;flex:1;max-width:260px;color:#fff;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn-primary{background:var(--accent)}
+  .btn-primary.danger{background:var(--danger)}
+  .btn-secondary{background:#22303f;color:var(--fg);flex:0 0 auto;max-width:none;padding:16px 22px}
+  .btn:disabled{filter:grayscale(.5) brightness(.7);cursor:default}
+  .hidden{display:none!important}
+  footer{font-size:.7rem;color:#54677a;padding:10px 0 0}
+</style>
+</head>
+<body class="state-idle">
+  <header>
+    <h1>Visual Timer</h1>
+    <span id="wakeBadge" class="wake-badge"><span class="dot"></span>Screen kept on</span>
+  </header>
+
+  <main>
+    <div class="timer-wrap" id="timerWrap">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="track" cx="100" cy="100" r="90"></circle>
+        <circle class="ring" id="ring" cx="100" cy="100" r="90"></circle>
+      </svg>
+      <div class="center">
+        <div class="digits" id="digits" aria-live="off">05:00</div>
+        <div class="status" id="status" aria-live="polite">Ready</div>
+      </div>
+    </div>
+  </main>
+
+  <div class="controls">
+    <div class="presets" id="presets">
+      <button class="chip" data-min="1">1 min</button>
+      <button class="chip" data-min="5">5 min</button>
+      <button class="chip" data-min="10">10 min</button>
+      <button class="chip" data-min="20">20 min</button>
+      <button class="chip" data-min="40">40 min</button>
+    </div>
+
+    <div class="custom">
+      <div class="field">
+        <label for="minInput">Minutes</label>
+        <input id="minInput" type="number" inputmode="numeric" min="0" max="999" value="5" />
+      </div>
+      <div class="field">
+        <label for="secInput">Seconds</label>
+        <input id="secInput" type="number" inputmode="numeric" min="0" max="59" value="0" />
+      </div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-secondary hidden" id="resetBtn">Reset</button>
+    <button class="btn btn-primary" id="primaryBtn">Start</button>
+  </div>
+
+  <footer>Screen stays awake while the timer runs or the alarm sounds.</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Elements ----------
+  const ring      = document.getElementById('ring');
+  const digits    = document.getElementById('digits');
+  const statusEl  = document.getElementById('status');
+  const presets   = document.getElementById('presets');
+  const chips     = Array.from(presets.querySelectorAll('.chip'));
+  const minInput  = document.getElementById('minInput');
+  const secInput  = document.getElementById('secInput');
+  const primary   = document.getElementById('primaryBtn');
+  const resetBtn  = document.getElementById('resetBtn');
+  const wakeBadge = document.getElementById('wakeBadge');
+
+  // ---------- Geometry ----------
+  const R = 90;
+  const C = 2 * Math.PI * R;
+  ring.style.strokeDasharray = C.toFixed(3);
+
+  // ---------- State ----------
+  // state: 'idle' | 'running' | 'paused' | 'alarming'
+  let state = 'idle';
+  let totalMs = 5 * 60 * 1000;
+  let remainingMs = totalMs;
+  let endTimestamp = null;      // performance.now() based when running
+  let rafId = null;
+
+  // ---------- Helpers ----------
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  const pad2 = n => (n < 10 ? '0' : '') + n;
+
+  function formatMs(ms){
+    const totalSecs = Math.ceil(ms / 1000);
+    const m = Math.floor(totalSecs / 60);
+    const s = totalSecs % 60;
+    return pad2(m) + ':' + pad2(s);
+  }
+
+  // ---------- Painting (cheap, per-frame) ----------
+  function paint(){
+    let frac = totalMs > 0 ? clamp(remainingMs / totalMs, 0, 1) : 0;
+    if (state === 'alarming') frac = 0;
+
+    ring.style.strokeDashoffset = (C * (1 - frac)).toFixed(3);
+
+    // Colour: red (low) -> green (full)
+    const hue = 4 + frac * 141;
+    document.documentElement.style.setProperty('--ring', 'hsl(' + hue.toFixed(0) + ' 85% 45%)');
+
+    digits.textContent = state === 'alarming' ? '00:00' : formatMs(remainingMs);
+  }
+
+  // ---------- Structural render (on state change) ----------
+  function render(){
+    document.body.className = 'state-' + state;
+
+    const locked = (state === 'running' || state === 'alarming');
+    wakeBadge.classList.toggle('on', locked);
+
+    // Presets / custom inputs enabled only when not running and not alarming
+    const editable = (state === 'idle');
+    chips.forEach(c => {
+      c.disabled = !editable;
+      const mins = Number(c.dataset.min) * 60 * 1000;
+      c.classList.toggle('sel', editable && mins === totalMs);
+    });
+    minInput.disabled = !editable;
+    secInput.disabled = !editable;
+
+    // Primary button
+    if (state === 'idle'){
+      primary.textContent = 'Start';
+      primary.classList.remove('danger');
+      primary.disabled = totalMs <= 0;
+      resetBtn.classList.add('hidden');
+      statusEl.textContent = 'Ready';
+    } else if (state === 'running'){
+      primary.textContent = 'Pause';
+      primary.classList.remove('danger');
+      primary.disabled = false;
+      resetBtn.classList.remove('hidden');
+      statusEl.textContent = 'Running';
+    } else if (state === 'paused'){
+      primary.textContent = 'Resume';
+      primary.classList.remove('danger');
+      primary.disabled = false;
+      resetBtn.classList.remove('hidden');
+      statusEl.textContent = 'Paused';
+    } else if (state === 'alarming'){
+      primary.textContent = "Time's up — Stop";
+      primary.classList.add('danger');
+      primary.disabled = false;
+      resetBtn.classList.add('hidden');
+      statusEl.textContent = "Time's up!";
+    }
+
+    paint();
+  }
+
+  // ---------- Wake Lock ----------
+  let wakeSentinel = null;
+  const wakeSupported = ('wakeLock' in navigator);
+
+  async function acquireWakeLock(){
+    if (!wakeSupported || wakeSentinel) return;
+    if (document.visibilityState !== 'visible') return;
+    try {
+      wakeSentinel = await navigator.wakeLock.request('screen');
+      wakeSentinel.addEventListener('release', () => { wakeSentinel = null; });
+    } catch (err) {
+      wakeSentinel = null; // permission denied / not allowed
+    }
+  }
+
+  async function releaseWakeLock(){
+    if (!wakeSentinel) return;
+    const s = wakeSentinel;
+    wakeSentinel = null;
+    try { await s.release(); } catch(_) {}
+  }
+
+  function syncWakeLock(){
+    const need = (state === 'running' || state === 'alarming');
+    if (need) acquireWakeLock();
+    else releaseWakeLock();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    // Re-acquire if still needed (locks are auto-released on hide)
+    if (state === 'running' || state === 'alarming') acquireWakeLock();
+    // Catch up if we ended while hidden
+    if (state === 'running' && endTimestamp !== null && endTimestamp - performance.now() <= 0){
+      finish();
+    }
+  });
+
+  // ---------- Audio alarm ----------
+  let audioCtx = null;
+  let alarmTimer = null;
+
+  function ensureAudio(){
+    if (!audioCtx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function beepAt(freq, when, dur){
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, when);
+    const peak = 0.45;
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.exponentialRampToValueAtTime(peak, when + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(when);
+    osc.stop(when + dur + 0.02);
+  }
+
+  function alarmPattern(){
+    ensureAudio();
+    if (audioCtx){
+      const t = audioCtx.currentTime;
+      beepAt(988, t, 0.16);
+      beepAt(1319, t + 0.22, 0.16);
+    }
+    if (navigator.vibrate) navigator.vibrate([200, 120, 200]);
+  }
+
+  function startAlarm(){
+    stopAlarm();
+    alarmPattern();
+    alarmTimer = setInterval(alarmPattern, 1200);
+  }
+
+  function stopAlarm(){
+    if (alarmTimer){ clearInterval(alarmTimer); alarmTimer = null; }
+    if (navigator.vibrate) navigator.vibrate(0);
+  }
+
+  // ---------- Timer loop ----------
+  function loop(){
+    if (state !== 'running') return;
+    const now = performance.now();
+    const left = endTimestamp - now;
+    if (left <= 0){
+      remainingMs = 0;
+      finish();
+      return;
+    }
+    remainingMs = left;
+    paint();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function startLoop(){
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(loop);
+  }
+
+  // ---------- Transitions ----------
+  function start(){
+    if (totalMs <= 0) return;
+    ensureAudio();
+    remainingMs = totalMs;
+    endTimestamp = performance.now() + remainingMs;
+    state = 'running';
+    syncWakeLock();
+    render();
+    startLoop();
+  }
+
+  function resume(){
+    if (remainingMs <= 0) return;
+    ensureAudio();
+    endTimestamp = performance.now() + remainingMs;
+    state = 'running';
+    syncWakeLock();
+    render();
+    startLoop();
+  }
+
+  function pause(){
+    if (state !== 'running') return;
+    remainingMs = Math.max(0, endTimestamp - performance.now());
+    endTimestamp = null;
+    cancelAnimationFrame(rafId);
+    state = 'paused';
+    syncWakeLock(); // release: not actively running
+    render();
+  }
+
+  function finish(){
+    cancelAnimationFrame(rafId);
+    remainingMs = 0;
+    endTimestamp = null;
+    state = 'alarming';
+    syncWakeLock(); // keep lock while alarm sounds
+    render();
+    startAlarm();
+  }
+
+  function reset(){
+    stopAlarm();
+    cancelAnimationFrame(rafId);
+    endTimestamp = null;
+    remainingMs = totalMs;
+    state = 'idle';
+    syncWakeLock();
+    render();
+  }
+
+  function dismissAlarm(){
+    // Stop the alarm and go back to idle; releases the wake lock.
+    stopAlarm();
+    state = 'idle';
+    remainingMs = totalMs;
+    syncWakeLock();
+    render();
+  }
+
+  // ---------- Duration setting ----------
+  function setDuration(ms){
+    totalMs = Math.max(0, ms);
+    if (state === 'idle'){ remainingMs = totalMs; }
+    minInput.value = Math.floor(totalMs / 60000);
+    secInput.value = Math.floor((totalMs % 60000) / 1000);
+    render();
+  }
+
+  function readInputs(){
+    const m = clamp(parseInt(minInput.value, 10) || 0, 0, 999);
+    const s = clamp(parseInt(secInput.value, 10) || 0, 0, 59);
+    setDuration((m * 60 + s) * 1000);
+  }
+
+  // ---------- Events ----------
+  chips.forEach(c => {
+    c.addEventListener('click', () => {
+      if (state !== 'idle') return;
+      setDuration(Number(c.dataset.min) * 60 * 1000);
+    });
+  });
+
+  minInput.addEventListener('input', readInputs);
+  secInput.addEventListener('input', readInputs);
+  minInput.addEventListener('blur', readInputs);
+  secInput.addEventListener('blur', readInputs);
+
+  primary.addEventListener('click', () => {
+    switch(state){
+      case 'idle':     start(); break;
+      case 'running':  pause(); break;
+      case 'paused':   resume(); break;
+      case 'alarming': dismissAlarm(); break;
+    }
+  });
+
+  resetBtn.addEventListener('click', reset);
+
+  // Unlock audio on first user interaction (iOS/Safari requirement)
+  window.addEventListener('pointerdown', ensureAudio, { once: true });
+
+  // Warn before leaving while running? (kept minimal—no blocking)
+  // Clock drift check every 5s as a safety net when rAF is throttled
+  setInterval(() => {
+    if (state === 'running' && endTimestamp !== null && endTimestamp - performance.now() <= 0){ finish(); }
+  }, 5000);
+
+  // ---------- Init ----------
+  setDuration(totalMs);
+  render();
+})();
+</script>
+</body>
+</html>

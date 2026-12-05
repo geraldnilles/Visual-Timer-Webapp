@@ -1,0 +1,14 @@
+{
+  "name": "Visual Timer",
+  "short_name": "Timer",
+  "description": "A simple child-friendly visual countdown timer that keeps the screen awake while running.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f1720",
+  "theme_color": "#0f1720",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
