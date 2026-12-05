@@ -1,72 +1,66 @@
-# Visual Timer Webapp
+# ⏳ Visual Timer
 
-A simple, child-friendly **visual countdown timer** that runs in the browser on
-iOS Safari, Android Chrome, and tablets. Perfect for "five more minutes" moments.
+A simple, kid-friendly countdown timer you can use in a web browser. It's made for
+"just five more minutes!" moments — big numbers, a colourful ring that shrinks as time
+runs out, and a friendly chime when the time is up.
 
-## Features
+No installs, no accounts, no internet needed after the first visit. Just open it and go.
 
-- **Digits (MM:SS)** plus a large **donut ring** that visibly drains as time passes.
-- Ring colour shifts from **green → red** so a child can see at a glance how much
-  time is left.
-- **Presets** (1 / 5 / 10 / 20 / 40 min) and a **custom** minutes+seconds entry.
-- **Alarm** on completion: a two-tone chime (synthesised with the Web Audio API, so
-  no audio files are needed) plus device vibration.
-- **Screen Wake Lock**: the screen is kept awake *only while the timer is running or
-  the alarm is sounding*. When idle or after the alarm is dismissed, the lock is
-  released so the device can sleep normally.
-- **Installable PWA**: full offline support via a service worker, plus PNG icons
-  (192/512 + maskable + Apple touch icon) so it installs on both iOS and Android
-  and launches full-screen from the home screen.
+👉 **Open the live timer:** <https://geraldnilles.github.io/Visual-Timer-Webapp/>
 
-## Usage
+---
 
-| Button | Action |
-| ------ | ------ |
-| **Start** | Begin the countdown. |
-| **Pause** | Freeze the remaining time (wake lock released). |
-| **Resume** | Continue from where you paused. |
-| **Reset** | Return to the full selected duration. |
-| **Time's up — Stop** | Dismiss the alarm and return to idle. |
+## What it does
 
-## Hosting on GitHub Pages
+- **Big countdown** — shows the time left in plain numbers (like `05:00`).
+- **Colourful ring** — a big circle slowly empties as time passes and changes from
+  **green → orange → red**, so little ones can *see* how much time is left at a glance.
+- **Quick presets** — one tap for 1, 5, 10, 20, or 40 minutes.
+- **Custom time** — type any number of minutes and seconds.
+- **Chime and buzz** — a gentle two-note sound (plus a vibration on phones) plays when
+  time is up.
+- **Screen stays awake** — while the timer is running or the alarm is going off, the
+  screen won't fall asleep. It goes back to normal once you stop it.
 
-1. Push this folder to a GitHub repository.
-2. **Settings → Pages → Build and deployment** → set *Source* to
-   **Deploy from a branch** and pick your branch / `/ (root)`.
-3. Open the published `https://<user>.github.io/<repo>/` URL.
+---
 
-> **HTTPS is required** for the Screen Wake Lock API and Service Worker/PWA
-> install. GitHub Pages serves everything over HTTPS automatically.
+## How to get started
 
-## Adding to a home screen (recommended on tablets)
+1. **Open the app.** In your browser, go to the live timer at
+   <https://geraldnilles.github.io/Visual-Timer-Webapp/>.
 
-- **iOS Safari**: Share → *Add to Home Screen*.
-- **Android Chrome**: Menu → *Add to Home screen / Install app*.
+2. **Pick a time.**
+   - Tap a **preset** (1 / 5 / 10 / 20 / 40 min), **or**
+   - Type your own **Minutes** and **Seconds**.
 
-Launching from the home screen gives a full-screen, chrome-free experience.
+3. **Press Start.** The countdown begins and the ring starts emptying.
 
-## Notes on the Wake Lock
+4. **Stop or change your mind any time.**
+   - **Pause** freezes the timer. Press **Resume** to carry on.
+   - **Reset** puts the time back to what you first chose.
+   - When it finishes, press **Time's up — Stop** to turn off the alarm.
 
-The Screen Wake Lock API is requested when the timer starts and released the
-moment it is no longer needed (pause, reset, or alarm dismissed). Browsers
-automatically drop the lock when the tab is hidden; the app re-requests it when
-the page becomes visible again if the timer is still active.
+That's it — enjoy!
 
-## Project structure
+---
 
-```
-index.html              # Single-file app (HTML + CSS + JS)
-sw.js                   # Service worker (offline caching + install enablement)
-manifest.webmanifest    # PWA manifest
-icons/icon.svg          # Source icon (SVG)
-icons/icon-192.png      # PWA icon 192x192
-icons/icon-512.png      # PWA icon 512x512
-icons/icon-maskable-512.png  # Maskable icon (Android adaptive)
-icons/icon-maskable.svg      # Source for the maskable icon
-icons/apple-touch-icon.png   # iOS home-screen icon (180x180)
-.nojekyll               # Tell GitHub Pages to serve files as-is
-```
+## 💡 Make it feel like a real app (recommended on tablets & phones)
 
-## License
+You can add the timer to your home screen so it opens full-screen, like a normal app,
+without the browser bars.
 
-MIT
+- **iPhone / iPad (Safari):** tap the **Share** button → **Add to Home Screen**.
+- **Android (Chrome):** tap the **⋮ menu** → **Add to Home screen** (or **Install app**).
+
+Once added, just tap the icon to launch it. It keeps working even without internet.
+
+---
+
+## A little note for whoever shares it
+
+This timer is a simple website made of plain files — there's nothing to install or run
+on a server. To share it, upload the files to any website host that uses **https**
+(GitHub Pages works great and is free). The screen-staying-awake feature and "install to
+home screen" both need **https** to work.
+
+For the technical details on how the project is built, see [`AGENTS.md`](AGENTS.md).
